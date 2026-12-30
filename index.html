@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Friction Pay</title>
+  <meta name="description" content="Live daily Friction Pay ticker with Base Salary and RSU vest gravity.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090b0c'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%23c8ff3d'%3E$%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <span class="brand-name">FRICTION PAY</span>
+      </div>
+
+      <button type="button" class="settings-btn" id="openSettingsBtn" aria-haspopup="dialog" aria-controls="settingsModal">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </header>
+
+    <main class="stage">
+      <section class="ticker-card" aria-label="Live Friction Pay counter">
+        <div class="card-top">
+          <p class="ticker-label">EARNED TODAY THROUGH THE FRICTION</p>
+
+          <div class="mode-toggle" role="group" aria-label="Compensation view">
+            <button type="button" class="mode-btn is-active" id="modeBaseBtn" aria-pressed="true">Base Only</button>
+            <button type="button" class="mode-btn" id="modeTotalBtn" aria-pressed="false">Base + RSU</button>
+          </div>
+        </div>
+
+        <div class="ticker-amount" aria-live="off">
+          <span class="ticker-currency" id="tickerCurrency">$</span>
+          <span class="ticker-whole" id="tickerWhole">0</span>
+          <span class="ticker-cents" id="tickerCents">.00</span>
+          <span class="ticker-subcents" id="tickerSubcents">00</span>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="shiftStartLabel">09:00</span>
+            <span id="statusSummary">0.0% of workday</span>
+            <span id="shiftEndLabel">17:00</span>
+          </div>
+        </div>
+
+        <div class="rates-row">
+          <div class="rate-item">
+            <span class="rate-label">PER DAY</span>
+            <span class="rate-value" id="rateDay">$0.00</span>
+          </div>
+          <div class="rate-item">
+            <span class="rate-label">PER HOUR</span>
+            <span class="rate-value" id="rateHour">$0.00</span>
+          </div>
+          <div class="rate-item">
+            <span class="rate-label">PER MINUTE</span>
+            <span class="rate-value" id="rateMinute">$0.00</span>
+          </div>
+          <div class="rate-item">
+            <span class="rate-label">PER SECOND</span>
+            <span class="rate-value" id="rateSecond">$0.0000</span>
+          </div>
+        </div>
+
+        <!-- Compact Next Vest Strip -->
+        <div class="vest-strip" id="vestStrip" hidden>
+          <div class="vest-pill">
+            <span class="vest-key">NEXT VEST</span>
+            <span class="vest-val" id="nextVestDateLabel">Feb 20</span>
+            <span class="vest-badge" id="vestDaysLeftLabel">0 workdays left</span>
+          </div>
+          <div class="vest-detail">
+            <span id="vestSharesValueLabel">0 shares</span>
+            <span class="vest-sep" aria-hidden="true">·</span>
+            <span class="vest-rate" id="vestDailyContributionLabel">+$0/day</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Settings</h2>
+        <button type="button" class="icon-close" id="closeSettingsBtn" aria-label="Close settings">&times;</button>
+      </div>
+
+      <form class="modal-body" id="settingsForm">
+        <div class="section-heading">Base Salary</div>
+
+        <div class="field">
+          <label for="salaryInput">Base Salary</label>
+          <div class="salary-row">
+            <select id="currencySelect" aria-label="Currency">
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+              <option value="CA$">CAD (CA$)</option>
+              <option value="A$">AUD (A$)</option>
+            </select>
+            <input type="number" id="salaryInput" min="0" max="50000000" step="1000" value="100000" inputmode="decimal" required>
+          </div>
+        </div>
+
+        <div class="field-pair">
+          <div class="field">
+            <label for="daysOffYearInput">Days Off / Year</label>
+            <input type="number" id="daysOffYearInput" min="0" max="259" step="1" value="20" inputmode="numeric" required>
+          </div>
+          <div class="field">
+            <label>Base Daily Pay</label>
+            <div class="readonly-pill" id="dailyFormulaPreview">240d · $416.67/d</div>
+          </div>
+        </div>
+
+        <div class="field-pair">
+          <div class="field">
+            <label for="shiftStartInput">Day Starts</label>
+            <input type="time" id="shiftStartInput" value="09:00" required>
+          </div>
+          <div class="field">
+            <label for="shiftEndInput">Day Ends</label>
+            <input type="time" id="shiftEndInput" value="17:00" required>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+        <div class="section-heading">RSUs · Quarterly (Feb 20, May 20, Aug 20, Nov 20)</div>
+
+        <div class="field-pair">
+          <div class="field">
+            <label for="rsuSharesInput">Annual Shares (RDDT)</label>
+            <input type="number" id="rsuSharesInput" min="0" max="10000000" step="1" value="0" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="rsuPriceOverrideInput">Share Price Override</label>
+            <input type="number" id="rsuPriceOverrideInput" min="0" max="100000" step="0.01" placeholder="Auto" inputmode="decimal">
+          </div>
+        </div>
+
+        <div class="field-pair">
+          <div class="field">
+            <label for="daysOffVestInput">Days Off Before Vest</label>
+            <input type="number" id="daysOffVestInput" min="0" max="90" step="1" value="0" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="rsuModelSelect">RSU Daily Model</label>
+            <select id="rsuModelSelect">
+              <option value="cliff">Cliff Gravity</option>
+              <option value="ramp">Weighted Ramp</option>
+              <option value="flat">Flat Daily</option>
+            </select>
+          </div>
+        </div>
+
+        <span class="field-hint" id="rsuPreviewHint">Auto RDDT price: $107.60</span>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="resetDefaultsBtn">Reset Defaults</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="stock-price.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

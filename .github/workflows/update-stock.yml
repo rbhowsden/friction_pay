@@ -1,0 +1,88 @@
+name: Update RDDT Stock Price
+
+on:
+  schedule:
+    # Twice each weekday: ~10:00 AM ET and ~4:15 PM ET (UTC 15:00 & 21:15)
+    - cron: "0 15 * * 1-5"
+    - cron: "15 21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-price:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch latest RDDT price
+        run: |
+          node -e '
+          const fs = require("fs");
+
+          async function fromYahoo() {
+            const url = "https://query1.finance.yahoo.com/v8/finance/chart/RDDT?interval=1d&range=1d";
+            const res = await fetch(url, {
+              headers: { "User-Agent": "Mozilla/5.0 (compatible; FrictionPay/1.0)" }
+            });
+            if (!res.ok) throw new Error("Yahoo HTTP " + res.status);
+            const data = await res.json();
+            const price = data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+            if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid Yahoo price");
+            return { price: Number(price.toFixed(2)), source: "Yahoo Finance" };
+          }
+
+          async function fromStooq() {
+            const url = "https://stooq.com/q/l/?s=rddt.us&f=sd2t2ohlcv&h&e=csv";
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("Stooq HTTP " + res.status);
+            const text = await res.text();
+            const lines = text.trim().split(/\r?\n/);
+            if (lines.length < 2) throw new Error("Empty Stooq CSV");
+            const cols = lines[1].split(",");
+            const close = Number(cols[6]);
+            if (!Number.isFinite(close) || close <= 0) throw new Error("Invalid Stooq price");
+            return { price: Number(close.toFixed(2)), source: "Stooq" };
+          }
+
+          (async () => {
+            let result;
+            try {
+              result = await fromYahoo();
+            } catch (e) {
+              console.warn("Yahoo failed, trying Stooq:", e.message);
+              result = await fromStooq();
+            }
+
+            const payload = {
+              symbol: "RDDT",
+              price: result.price,
+              updatedAt: new Date().toISOString(),
+              source: result.source
+            };
+
+            fs.writeFileSync("stock-price.json", JSON.stringify(payload, null, 2) + "\n");
+            fs.writeFileSync(
+              "stock-price.js",
+              "window.FRICTION_STOCK_DATA = " + JSON.stringify(payload, null, 2) + ";\n"
+            );
+            console.log("Updated RDDT price:", payload);
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          '
+
+      - name: Commit updated price
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet stock-price.json stock-price.js; then
+            git add stock-price.json stock-price.js
+            git commit -m "chore: update RDDT stock price"
+            git push
+          else
+            echo "No price change to commit."
+          fi
